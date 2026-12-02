@@ -1,53 +1,153 @@
 
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My App Installer</title>
 
-<body style="font-family:sans-serif;padding:12px">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 15px;
+            background: #f5f5f5;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        .app {
+            background: white;
+            padding: 14px;
+            margin: 10px 0;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .app-name {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .install {
+            background: #087f23;
+            color: white;
+            padding: 10px 15px;
+            text-decoration: none;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .category {
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 25px;
+            color: #333;
+        }
+
+        #message {
+            text-align: center;
+            color: #555;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
 
 <h2>My App Installer</h2>
 
-<div id="list">Loading apps...</div>
+<div id="list"></div>
+<div id="message">Loading apps...</div>
 
 <script>
-fetch('apps.txt?' + Date.now())
-.then(r => {
-    if (!r.ok) throw new Error('Apps file not found');
-    return r.text();
-})
-.then(t => {
-    let h = '';
+async function loadApps() {
+    const list = document.getElementById("list");
+    const message = document.getElementById("message");
 
-    t.split('\n').forEach(l => {
-        l = l.trim();
+    try {
+        const response = await fetch("./apps.txt?v=" + Date.now());
 
-        if (!l || l.startsWith('#')) return;
+        if (!response.ok) {
+            throw new Error("apps.txt file not found");
+        }
 
-        const [n, p] = l.split(',');
+        const text = await response.text();
 
-        if (!n || !p) return;
+        const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
 
-        const name = n.trim();
-        const packageId = p.trim();
+        let html = "";
+        let count = 0;
 
-        const link = 'https://play.google.com/store/apps/details?id='
-            + encodeURIComponent(packageId);
+        lines.forEach(line => {
+            line = line.trim();
 
-        h += `
-        <p style="font-size:20px">
-            ${name}
-            <a href="${link}"
-               target="_blank"
-               style="float:right;background:#0a7;color:white;padding:10px 20px;text-decoration:none">
-               Install
-            </a>
-        </p>
-        <hr>`;
-    });
+            if (!line) return;
 
-    document.getElementById('list').innerHTML = h;
-})
-.catch(() => {
-    document.getElementById('list').innerText =
-        'Apps load nahi ho sake. Please try again.';
-});
+            if (line.startsWith("#")) {
+                const heading = line.replace(/^#+/, "").trim();
+
+                if (heading) {
+                    html += `<div class="category">${heading}</div>`;
+                }
+
+                return;
+            }
+
+            if (!line.includes(",")) {
+                html += `<div class="category">${line}</div>`;
+                return;
+            }
+
+            const parts = line.split(",");
+
+            const name = parts[0].trim();
+            const packageId = parts[1].trim();
+
+            if (!name || !packageId) return;
+
+            const playStoreLink =
+                "https://play.google.com/store/apps/details?id="
+                + encodeURIComponent(packageId);
+
+            html += `
+                <div class="app">
+                    <span class="app-name">${name}</span>
+
+                    <a class="install"
+                       href="${playStoreLink}"
+                       target="_blank"
+                       rel="noopener">
+                       Install
+                    </a>
+                </div>
+            `;
+
+            count++;
+        });
+
+        list.innerHTML = html;
+
+        if (count > 0) {
+            message.textContent = count + " apps loaded successfully.";
+        } else {
+            message.textContent = "No apps found in apps.txt";
+        }
+
+    } catch (error) {
+        message.textContent =
+            "Error: apps.txt load nahi hui. File name aur location check karein.";
+
+        console.error(error);
+    }
+}
+
+loadApps();
 </script>
+
 </body>
+</html>
