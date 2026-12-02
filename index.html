@@ -1,16 +1,53 @@
+
 <meta name="viewport" content="width=device-width,initial-scale=1">
+
 <body style="font-family:sans-serif;padding:12px">
-<div id="list"></div>
+
+<h2>My App Installer</h2>
+
+<div id="list">Loading apps...</div>
+
 <script>
-fetch('apps.txt?'+Date.now()).then(r=>r.text()).then(t=>{
- let h='';
- t.split('\n').forEach(l=>{
-  l=l.trim(); if(!l) return;
-  const [n,p]=l.split(',');
-  h+=`<p style="font-size:20px">${n.trim()}
-  <a href="market://details?id=${p.trim()}"
-  style="float:right;background:#0a7;color:#fff;padding:10px 20px;text-decoration:none">Install</a></p><hr>`;
- });
- document.getElementById('list').innerHTML=h;
+fetch('apps.txt?' + Date.now())
+.then(r => {
+    if (!r.ok) throw new Error('Apps file not found');
+    return r.text();
+})
+.then(t => {
+    let h = '';
+
+    t.split('\n').forEach(l => {
+        l = l.trim();
+
+        if (!l || l.startsWith('#')) return;
+
+        const [n, p] = l.split(',');
+
+        if (!n || !p) return;
+
+        const name = n.trim();
+        const packageId = p.trim();
+
+        const link = 'https://play.google.com/store/apps/details?id='
+            + encodeURIComponent(packageId);
+
+        h += `
+        <p style="font-size:20px">
+            ${name}
+            <a href="${link}"
+               target="_blank"
+               style="float:right;background:#0a7;color:white;padding:10px 20px;text-decoration:none">
+               Install
+            </a>
+        </p>
+        <hr>`;
+    });
+
+    document.getElementById('list').innerHTML = h;
+})
+.catch(() => {
+    document.getElementById('list').innerText =
+        'Apps load nahi ho sake. Please try again.';
 });
 </script>
+</body>
